@@ -1,0 +1,881 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Skip's Vokabeltrainer</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    :root {
+      --primary: #354c83;
+      --primary-hover: #263b6d;
+      --background: #f3f5f9;
+      --text: #20283a;
+      --muted: #69758b;
+      --border: #dce2ed;
+      --success: #21834b;
+      --error: #bd3b3b;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--background);
+      color: var(--text);
+
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      text-align: center;
+      padding: 28px 16px 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+    }
+
+    main {
+      width: min(900px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 12px;
+      background: #e0e5ef;
+      color: var(--text);
+      font-weight: 600;
+      transition: background 0.15s, transform 0.15s;
+    }
+
+    button:hover {
+      filter: brightness(0.96);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #91a9e3;
+      outline-offset: 3px;
+    }
+
+    button.active {
+      background: var(--primary);
+      color: white;
+    }
+
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: clamp(24px, 5vw, 48px);
+      box-shadow: 0 8px 30px #182b4a12;
+
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .progress {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 28px;
+    }
+
+    #word {
+      font-size: clamp(2.5rem, 9vw, 5rem);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+      margin: 0 0 18px;
+    }
+
+    #word.revealed {
+      color: var(--primary);
+      font-size: clamp(2rem, 7vw, 4rem);
+      margin: 20px 0;
+    }
+
+    #question {
+      color: var(--muted);
+      font-size: 1.1rem;
+      margin-bottom: 28px;
+    }
+
+    input {
+      width: 100%;
+      padding: 18px;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      font: inherit;
+      font-size: 1.2rem;
+      text-align: center;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #526eaf;
+    }
+
+    input:disabled {
+      background: var(--background);
+      color: var(--text);
+    }
+
+    .action {
+      width: 100%;
+      margin-top: 14px;
+      background: var(--primary);
+      color: white;
+      font-size: 1.1rem;
+      padding: 17px;
+    }
+
+    .action:hover {
+      background: var(--primary-hover);
+      filter: none;
+    }
+
+    .secondary {
+      background: #e0e5ef;
+      color: var(--text);
+    }
+
+    .secondary:hover {
+      background: #d3daea;
+    }
+
+    #feedback {
+      min-height: 32px;
+      margin-top: 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    #feedback.correct {
+      color: var(--success);
+    }
+
+    #feedback.wrong {
+      color: var(--error);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #result {
+      font-size: 1.5rem;
+      line-height: 1.5;
+    }
+
+    #resultDetails {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 560px) {
+      header {
+        padding: 20px 12px 12px;
+      }
+
+      .modes {
+        grid-template-columns: 1fr;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .modes button {
+        padding: 12px;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      .card {
+        border-radius: 18px;
+        padding: 24px 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Skip's Vokabeltrainer</h1>
+  </header>
+
+  <main>
+
+    <div class="modes">
+      <button class="active" data-mode="en-de">
+        English–Deutsch
+      </button>
+
+      <button data-mode="de-en">
+        Deutsch–Englisch
+      </button>
+
+      <button data-mode="both">
+        Beides abfragen
+      </button>
+    </div>
+
+    <section class="card" id="quiz">
+
+      <div class="progress" id="progress"></div>
+
+      <h2 id="word"></h2>
+
+      <div id="question"></div>
+
+      <form id="answerForm">
+
+        <input
+          id="answer"
+          type="text"
+          placeholder="Deine Antwort ..."
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          required
+        >
+
+        <button class="action" id="checkButton" type="submit">
+          Antwort überprüfen
+        </button>
+
+      </form>
+
+      <button
+        class="action secondary"
+        id="dontKnowButton"
+        type="button"
+      >
+        Ich weiß es nicht
+      </button>
+
+      <div id="feedback" aria-live="polite"></div>
+
+      <button class="action hidden" id="nextButton">
+        Weiter
+      </button>
+
+    </section>
+
+    <section class="card hidden" id="finished">
+
+      <h2>Geschafft!</h2>
+
+      <p id="result"></p>
+
+      <p id="resultDetails"></p>
+
+      <button class="action" id="restartButton">
+        Noch einmal üben
+      </button>
+
+    </section>
+
+  </main>
+
+  <script>
+
+    // ========================================
+    // VOKABELN
+    // ========================================
+
+    const vocabulary = [
+
+      {
+        en: "panic",
+        de: "Panik",
+        deAnswers: [
+          "Panik"
+        ]
+      },
+
+      {
+        en: "pursed",
+        de: "presste (die Lippen) zusammen",
+        deAnswers: [
+          "presste (die Lippen) zusammen",
+          "presste zusammen",
+          "zusammen gepresst",
+          "zusammengepresst",
+          "presste die Lippen zusammen",
+          "presste seine Lippen zusammen"
+        ]
+      },
+
+      {
+        en: "anxiety",
+        de: "Angst, Unruhe",
+        deAnswers: [
+          "Angst",
+          "Unruhe",
+          "Angst, Unruhe",
+          "Unruhe, Angst"
+        ]
+      },
+
+      {
+        en: "lumber",
+        de: "sich schwerfällig bewegen",
+        deAnswers: [
+          "sich schwerfällig bewegen"
+        ]
+      },
+
+      {
+        en: "rebellious",
+        de: "rebellisch, aufständisch",
+        deAnswers: [
+          "rebellisch",
+          "aufständisch",
+          "rebellisch, aufständisch",
+          "aufständisch, rebellisch"
+        ]
+      },
+
+      {
+        en: "resented",
+        de: "übel nehmen, ärgerte sich über",
+        deAnswers: [
+          "übel nehmen",
+          "übelnehmen",
+          "ärgerte sich über",
+          "übel nehmen, ärgerte sich über",
+          "ärgerte sich über, übel nehmen"
+        ]
+      },
+
+      {
+        en: "vivid",
+        de: "klar, lebendig",
+        deAnswers: [
+          "klar",
+          "lebendig",
+          "klar, lebendig",
+          "lebendig, klar",
+          "lebendig oder klar",
+          "klar oder lebendig"
+        ]
+      },
+
+      {
+        en: "goading",
+        de: "aufstacheln, provozieren",
+        deAnswers: [
+          "aufstacheln",
+          "provozieren",
+          "aufstacheln, provozieren",
+          "provozieren, aufstacheln"
+        ]
+      },
+
+      {
+        en: "sternly",
+        de: "streng",
+        deAnswers: [
+          "streng"
+        ]
+      },
+
+      {
+        en: "reeked",
+        de: "stank",
+        deAnswers: [
+          "stank"
+        ]
+      },
+
+      {
+        en: "strewn",
+        de: "verstreut",
+        deAnswers: [
+          "verstreut"
+        ]
+      },
+
+      {
+        en: "nauseous",
+        de: "übel, verstimmt",
+        deAnswers: [
+          "übel",
+          "verstimmt",
+          "übel, verstimmt",
+          "verstimmt, übel"
+        ]
+      },
+
+      {
+        en: "sympathy",
+        de: "Mitgefühl",
+        deAnswers: [
+          "Mitgefühl"
+        ]
+      },
+
+      {
+        en: "scowled",
+        de: "blickte finster",
+        deAnswers: [
+          "blickte finster"
+        ]
+      }
+
+    ];
+
+
+    // ========================================
+    // ZUSTAND
+    // ========================================
+
+    let mode = "en-de";
+    let questions = [];
+    let current = 0;
+    let correct = 0;
+    let checked = false;
+
+    // Vokabeln, die erneut abgefragt werden sollen
+    let retryQuestions = [];
+
+    // Anzahl der ursprünglich abgefragten Vokabeln
+    let originalTotal = 0;
+
+    // Anzahl der richtig beantworteten Vokabeln
+    // beim ersten Versuch
+    let firstTryCorrect = 0;
+
+
+    // ========================================
+    // ELEMENTE
+    // ========================================
+
+    const quiz = document.getElementById("quiz");
+    const finished = document.getElementById("finished");
+
+    const word = document.getElementById("word");
+    const question = document.getElementById("question");
+    const progress = document.getElementById("progress");
+
+    const answer = document.getElementById("answer");
+    const feedback = document.getElementById("feedback");
+
+    const checkButton = document.getElementById("checkButton");
+    const dontKnowButton = document.getElementById("dontKnowButton");
+    const nextButton = document.getElementById("nextButton");
+
+    const answerForm = document.getElementById("answerForm");
+
+
+    // ========================================
+    // HILFSFUNKTIONEN
+    // ========================================
+
+    function shuffle(list) {
+
+      const copy = [...list];
+
+      for (let i = copy.length - 1; i > 0; i--) {
+
+        const j = Math.floor(Math.random() * (i + 1));
+
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+
+      }
+
+      return copy;
+
+    }
+
+
+    function normalize(text) {
+
+      return text
+        .trim()
+        .toLocaleLowerCase("de-DE")
+        .replace(/[.,!?;:()]/g, "")
+        .replace(/\s+/g, " ");
+
+    }
+
+
+    function isCorrect(userAnswer, acceptedAnswers) {
+
+      const normalizedUserAnswer = normalize(userAnswer);
+
+      return acceptedAnswers.some(
+        accepted => normalize(accepted) === normalizedUserAnswer
+      );
+
+    }
+
+
+    function getAcceptedAnswers(item, direction) {
+
+      if (direction === "en-de") {
+        return item.deAnswers;
+      }
+
+      return [item.en];
+
+    }
+
+
+    function getSolution(item, direction) {
+
+      if (direction === "en-de") {
+        return item.de;
+      }
+
+      return item.en;
+
+    }
+
+
+    function getDirection() {
+
+      if (mode === "both") {
+        return Math.random() < 0.5 ? "en-de" : "de-en";
+      }
+
+      return mode;
+
+    }
+
+
+    // ========================================
+    // TRAINER STARTEN
+    // ========================================
+
+    function startQuiz() {
+
+      questions = shuffle(vocabulary);
+
+      current = 0;
+      correct = 0;
+      checked = false;
+
+      retryQuestions = [];
+
+      originalTotal = vocabulary.length;
+      firstTryCorrect = 0;
+
+      quiz.classList.remove("hidden");
+      finished.classList.add("hidden");
+
+      showQuestion();
+
+    }
+
+
+    // ========================================
+    // FRAGE ANZEIGEN
+    // ========================================
+
+    function showQuestion() {
+
+      checked = false;
+
+      const item = questions[current];
+
+      const direction = getDirection();
+
+      word.dataset.direction = direction;
+
+      word.classList.remove("revealed");
+
+      if (direction === "en-de") {
+
+        word.textContent = item.en;
+
+        question.textContent = "Was bedeutet das auf Deutsch?";
+
+      } else {
+
+        word.textContent = item.de;
+
+        question.textContent = "Wie heißt das auf Englisch?";
+
+      }
+
+      const isRetry = current >= originalTotal;
+
+      if (isRetry) {
+
+        progress.textContent =
+          `Wiederholung ${current - originalTotal + 1} von ${questions.length - originalTotal}`;
+
+      } else {
+
+        progress.textContent =
+          `Vokabel ${current + 1} von ${originalTotal}`;
+
+      }
+
+      answer.value = "";
+      answer.disabled = false;
+
+      feedback.textContent = "";
+      feedback.className = "";
+
+      checkButton.classList.remove("hidden");
+      dontKnowButton.classList.remove("hidden");
+
+      nextButton.classList.add("hidden");
+
+      nextButton.textContent = "Weiter";
+
+      answer.focus();
+
+    }
+
+
+    // ========================================
+    // ANTWORT PRÜFEN
+    // ========================================
+
+    answerForm.addEventListener("submit", function(event) {
+
+      event.preventDefault();
+
+      if (checked) return;
+
+      const item = questions[current];
+
+      const direction = word.dataset.direction;
+
+      const acceptedAnswers = getAcceptedAnswers(item, direction);
+
+      const userAnswer = answer.value;
+
+      checked = true;
+
+      answer.disabled = true;
+
+      checkButton.classList.add("hidden");
+      dontKnowButton.classList.add("hidden");
+
+      if (isCorrect(userAnswer, acceptedAnswers)) {
+
+        correct++;
+
+        if (current < originalTotal) {
+          firstTryCorrect++;
+        }
+
+        feedback.textContent = "Richtig! ✓";
+        feedback.className = "correct";
+
+      } else {
+
+        retryQuestions.push(item);
+
+        const solution = getSolution(item, direction);
+
+        feedback.textContent = "Richtig ist: " + solution;
+        feedback.className = "wrong";
+
+      }
+
+      showNextButton();
+
+    });
+
+
+    // ========================================
+    // ICH WEISS ES NICHT
+    // ========================================
+
+    dontKnowButton.addEventListener("click", function() {
+
+      if (checked) return;
+
+      const item = questions[current];
+
+      const direction = word.dataset.direction;
+
+      const solution = getSolution(item, direction);
+
+      checked = true;
+
+      // Nicht als richtig zählen
+      // und für die Wiederholung vormerken
+      retryQuestions.push(item);
+
+      answer.disabled = true;
+
+      checkButton.classList.add("hidden");
+      dontKnowButton.classList.add("hidden");
+
+      // Die Lösung groß anzeigen
+      word.textContent = solution;
+
+      word.classList.add("revealed");
+
+      question.textContent = "Die richtige Antwort lautet:";
+
+      feedback.textContent = "Diese Vokabel wiederholen wir später.";
+      feedback.className = "wrong";
+
+      showNextButton();
+
+    });
+
+
+    // ========================================
+    // WEITER-BUTTON
+    // ========================================
+
+    function showNextButton() {
+
+      if (current === questions.length - 1) {
+
+        nextButton.textContent = "Ergebnis anzeigen";
+
+      } else {
+
+        nextButton.textContent = "Weiter";
+
+      }
+
+      nextButton.classList.remove("hidden");
+
+      nextButton.focus();
+
+    }
+
+
+    nextButton.addEventListener("click", function() {
+
+      current++;
+
+      // Sind noch Vokabeln vorhanden?
+      if (current < questions.length) {
+
+        showQuestion();
+
+        return;
+
+      }
+
+      // Fehlerhafte Vokabeln erneut abfragen
+      if (retryQuestions.length > 0) {
+
+        questions = shuffle(retryQuestions);
+
+        retryQuestions = [];
+
+        current = 0;
+
+        showQuestion();
+
+        return;
+
+      }
+
+      // Keine Wiederholungen mehr vorhanden
+      showResult();
+
+    });
+
+
+    // ========================================
+    // ERGEBNIS
+    // ========================================
+
+    function showResult() {
+
+      quiz.classList.add("hidden");
+
+      finished.classList.remove("hidden");
+
+      const percent = Math.round(
+        firstTryCorrect / originalTotal * 100
+      );
+
+      document.getElementById("result").textContent =
+        `Du hast beim ersten Versuch ${firstTryCorrect} von ${originalTotal} Vokabeln richtig beantwortet.`;
+
+      document.getElementById("resultDetails").textContent =
+        `Das sind ${percent} %.`;
+
+    }
+
+
+    // ========================================
+    // NOCH EINMAL ÜBEN
+    // ========================================
+
+    document.getElementById("restartButton")
+      .addEventListener("click", startQuiz);
+
+
+    // ========================================
+    // ABFRAGEMODUS WECHSELN
+    // ========================================
+
+    document.querySelectorAll("[data-mode]").forEach(button => {
+
+      button.addEventListener("click", function() {
+
+        mode = button.dataset.mode;
+
+        document.querySelectorAll("[data-mode]").forEach(b => {
+
+          b.classList.toggle("active", b === button);
+
+        });
+
+        startQuiz();
+
+      });
+
+    });
+
+
+    // ========================================
+    // START
+    // ========================================
+
+    startQuiz();
+
+  </script>
+
+</body>
+</html>
