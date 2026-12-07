@@ -1,0 +1,391 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skip's Vokabeltrainer</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f3f5f9;
+      color: #20283a;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      text-align: center;
+      padding: 28px 16px 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+    }
+
+    main {
+      width: min(900px, 100%);
+      margin: 0 auto;
+      padding: 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 12px;
+      background: #e0e5ef;
+      color: #20283a;
+      font-weight: 600;
+    }
+
+    button:hover {
+      filter: brightness(0.96);
+    }
+
+    button.active {
+      background: #354c83;
+      color: white;
+    }
+
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: clamp(24px, 5vw, 48px);
+      box-shadow: 0 8px 30px #182b4a12;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .progress {
+      color: #69758b;
+      font-size: 0.95rem;
+      margin-bottom: 28px;
+    }
+
+    #word {
+      font-size: clamp(2.5rem, 9vw, 5rem);
+      line-height: 1.15;
+      overflow-wrap: anywhere;
+      margin: 0 0 18px;
+    }
+
+    #question {
+      color: #69758b;
+      font-size: 1.1rem;
+      margin-bottom: 28px;
+    }
+
+    input {
+      width: 100%;
+      padding: 18px;
+      border: 2px solid #dce2ed;
+      border-radius: 12px;
+      font: inherit;
+      font-size: 1.2rem;
+      text-align: center;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #526eaf;
+    }
+
+    .action {
+      margin-top: 14px;
+      background: #354c83;
+      color: white;
+      font-size: 1.1rem;
+      padding: 17px;
+    }
+
+    #feedback {
+      min-height: 32px;
+      margin-top: 20px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    #feedback.correct {
+      color: #21834b;
+    }
+
+    #feedback.wrong {
+      color: #bd3b3b;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    #result {
+      font-size: 1.5rem;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 560px) {
+      .modes {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .modes button {
+        padding: 12px;
+      }
+
+      main {
+        padding: 12px;
+      }
+
+      .card {
+        border-radius: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Skip's Vokabeltrainer</h1>
+  </header>
+
+  <main>
+    <div class="modes">
+      <button class="active" data-mode="en-de">English–Deutsch</button>
+      <button data-mode="de-en">Deutsch–Englisch</button>
+      <button data-mode="both">Beides abfragen</button>
+    </div>
+
+    <section class="card" id="quiz">
+      <div class="progress" id="progress"></div>
+
+      <h2 id="word"></h2>
+      <div id="question"></div>
+
+      <form id="answerForm">
+        <input
+          id="answer"
+          type="text"
+          placeholder="Deine Antwort ..."
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          required
+        >
+
+        <button class="action" id="checkButton" type="submit">
+          Antwort überprüfen
+        </button>
+      </form>
+
+      <div id="feedback" aria-live="polite"></div>
+
+      <button class="action hidden" id="nextButton">
+        Weiter
+      </button>
+    </section>
+
+    <section class="card hidden" id="finished">
+      <h2>Geschafft!</h2>
+      <p id="result"></p>
+      <button class="action" id="restartButton">
+        Noch einmal üben
+      </button>
+    </section>
+  </main>
+
+  <script>
+    // Deine 14 Vokabeln
+    const vocabulary = [
+      { en: "panic", de: "Panik" },
+      { en: "pursed", de: "presste (die Lippen) zusammen" },
+      { en: "anxiety", de: "Angst, Unruhe" },
+      { en: "lumber", de: "sich schwerfällig bewegen" },
+      { en: "rebellious", de: "rebellisch, aufständisch" },
+      { en: "resented", de: "übel nehmen, ärgerte sich über" },
+      { en: "vivid", de: "klar, lebendig" },
+      { en: "goading", de: "aufstacheln, provozieren" },
+      { en: "sternly", de: "streng" },
+      { en: "reeked", de: "stank" },
+      { en: "strewn", de: "verstreut" },
+      { en: "nauseous", de: "übel, verstimmt" },
+      { en: "sympathy", de: "Mitgefühl" },
+      { en: "scowled", de: "blickte finster" }
+    ];
+
+    let mode = "en-de";
+    let questions = [];
+    let current = 0;
+    let correct = 0;
+    let checked = false;
+
+    const quiz = document.getElementById("quiz");
+    const finished = document.getElementById("finished");
+    const word = document.getElementById("word");
+    const question = document.getElementById("question");
+    const progress = document.getElementById("progress");
+    const answer = document.getElementById("answer");
+    const feedback = document.getElementById("feedback");
+    const checkButton = document.getElementById("checkButton");
+    const nextButton = document.getElementById("nextButton");
+    const answerForm = document.getElementById("answerForm");
+
+    // Vokabeln zufällig mischen
+    function shuffle(list) {
+      const copy = [...list];
+
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+
+      return copy;
+    }
+
+    // Antwort für den Vergleich vereinheitlichen
+    function normalize(text) {
+      return text
+        .trim()
+        .toLocaleLowerCase("de-DE")
+        .replace(/[.,!?;:]/g, "")
+        .replace(/\s+/g, " ");
+    }
+
+    function startQuiz() {
+      questions = shuffle(vocabulary);
+      current = 0;
+      correct = 0;
+
+      quiz.classList.remove("hidden");
+      finished.classList.add("hidden");
+
+      showQuestion();
+    }
+
+    function showQuestion() {
+      checked = false;
+
+      const item = questions[current];
+      const askEnglish = mode === "en-de" ||
+        (mode === "both" && Math.random() < 0.5);
+
+      word.textContent = askEnglish ? item.en : item.de;
+      question.textContent = askEnglish
+        ? "Was bedeutet das auf Deutsch?"
+        : "Wie heißt das auf Englisch?";
+
+      // Speichern, welche Richtung abgefragt wird
+      word.dataset.direction = askEnglish ? "en-de" : "de-en";
+
+      progress.textContent =
+        `Vokabel ${current + 1} von ${questions.length}`;
+
+      answer.value = "";
+      answer.disabled = false;
+      answer.focus();
+
+      feedback.textContent = "";
+      feedback.className = "";
+
+      checkButton.classList.remove("hidden");
+      nextButton.classList.add("hidden");
+    }
+
+    answerForm.addEventListener("submit", function(event) {
+      event.preventDefault();
+
+      if (checked) return;
+
+      const item = questions[current];
+      const expected = word.dataset.direction === "en-de"
+        ? item.de
+        : item.en;
+
+      const userAnswer = normalize(answer.value);
+      const correctAnswer = normalize(expected);
+
+      checked = true;
+      answer.disabled = true;
+      checkButton.classList.add("hidden");
+
+      if (userAnswer === correctAnswer) {
+        correct++;
+        feedback.textContent = "Richtig! ✓";
+        feedback.className = "correct";
+      } else {
+        feedback.textContent = "Noch nicht ganz. Richtig ist: " + expected;
+        feedback.className = "wrong";
+      }
+
+      if (current === questions.length - 1) {
+        nextButton.textContent = "Ergebnis anzeigen";
+      } else {
+        nextButton.textContent = "Weiter";
+      }
+
+      nextButton.classList.remove("hidden");
+      nextButton.focus();
+    });
+
+    nextButton.addEventListener("click", function() {
+      current++;
+
+      if (current >= questions.length) {
+        showResult();
+      } else {
+        showQuestion();
+      }
+    });
+
+    function showResult() {
+      quiz.classList.add("hidden");
+      finished.classList.remove("hidden");
+
+      const percent = Math.round(correct / questions.length * 100);
+
+      document.getElementById("result").textContent =
+        `Du hast ${correct} von ${questions.length} Vokabeln richtig. (${percent} %)`;
+    }
+
+    document.querySelectorAll("[data-mode]").forEach(button => {
+      button.addEventListener("click", function() {
+        mode = button.dataset.mode;
+
+        document.querySelectorAll("[data-mode]").forEach(b => {
+          b.classList.toggle("active", b === button);
+        });
+
+        startQuiz();
+      });
+    });
+
+    document.getElementById("restartButton")
+      .addEventListener("click", startQuiz);
+
+    // Beim Laden direkt starten
+    startQuiz();
+  </script>
+</body>
+</html>
