@@ -151,6 +151,23 @@
       color: var(--text);
     }
 
+    input.answer-revealed {
+      animation: answer-blink 0.7s ease-in-out 3;
+      border-color: var(--primary);
+      font-weight: 700;
+    }
+
+    @keyframes answer-blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      input.answer-revealed {
+        animation: none;
+      }
+    }
+
     .action {
       width: 100%;
       margin-top: 14px;
@@ -649,6 +666,7 @@
       }
 
       answer.value = "";
+      answer.classList.remove("answer-revealed");
       answer.disabled = false;
 
       feedback.textContent = "";
@@ -743,10 +761,9 @@
       checkButton.classList.add("hidden");
       dontKnowButton.classList.add("hidden");
 
-      // Die Lösung groß anzeigen
-      word.textContent = solution;
-
-      word.classList.add("revealed");
+      // Die Lösung im Antwortfeld anzeigen und kurz blinken lassen
+      answer.value = solution;
+      answer.classList.add("answer-revealed");
 
       question.textContent = "Die richtige Antwort lautet:";
 
